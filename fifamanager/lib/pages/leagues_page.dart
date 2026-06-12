@@ -9,6 +9,144 @@ enum LeagueTab { classificacao, artilharia, jogos }
 
 enum LeagueSeries { serieA, serieB, copa }
 
+// ─── KNOCKOUT DATA MODELS ───────────────────────────────────────────────────
+
+class KnockoutMatchData {
+  final String homeTeam;
+  final String awayTeam;
+  final String aggregateScore;
+  final bool isHomeWinner;
+  final bool isAwayWinner;
+  final String leg1Score;
+  final String leg2Score;
+  final String venue;
+  final bool isFinished;
+
+  const KnockoutMatchData({
+    required this.homeTeam,
+    required this.awayTeam,
+    required this.aggregateScore,
+    this.isHomeWinner = false,
+    this.isAwayWinner = false,
+    required this.leg1Score,
+    required this.leg2Score,
+    required this.venue,
+    this.isFinished = false,
+  });
+}
+
+class KnockoutRoundData {
+  final String label;
+  final List<KnockoutMatchData> matches;
+
+  const KnockoutRoundData({required this.label, required this.matches});
+}
+
+// ─── COPA KNOCKOUT DATA ──────────────────────────────────────────────────────
+
+final _copaKnockoutRounds = [
+  KnockoutRoundData(
+    label: 'OITAVAS',
+    matches: [
+      KnockoutMatchData(
+        homeTeam: 'FLAMENGO',
+        awayTeam: 'PALMEIRAS',
+        aggregateScore: '3-1',
+        isHomeWinner: true,
+        leg1Score: 'IDA: 1-1',
+        leg2Score: 'VOLTA: 2-0',
+        venue: 'ARENA MARACANÃ • 21:45',
+        isFinished: false,
+      ),
+      KnockoutMatchData(
+        homeTeam: 'CORINTHIANS',
+        awayTeam: 'SÃO PAULO',
+        aggregateScore: '0-2',
+        isAwayWinner: true,
+        leg1Score: 'IDA: 0-1',
+        leg2Score: 'VOLTA: 0-1',
+        venue: 'ESTÁDIO MORUMBI • FINALIZADO',
+        isFinished: true,
+      ),
+      KnockoutMatchData(
+        homeTeam: 'GRÊMIO',
+        awayTeam: 'INTER',
+        aggregateScore: '4-2',
+        isHomeWinner: true,
+        leg1Score: 'IDA: 2-1',
+        leg2Score: 'VOLTA: 2-1',
+        venue: 'ARENA DO GRÊMIO • FINALIZADO',
+        isFinished: true,
+      ),
+      KnockoutMatchData(
+        homeTeam: 'CRUZEIRO',
+        awayTeam: 'ATLÉTICO MG',
+        aggregateScore: '1-2',
+        isAwayWinner: true,
+        leg1Score: 'IDA: 1-1',
+        leg2Score: 'VOLTA: 0-1',
+        venue: 'MINEIRÃO • FINALIZADO',
+        isFinished: true,
+      ),
+    ],
+  ),
+  KnockoutRoundData(
+    label: 'QUARTAS',
+    matches: [
+      KnockoutMatchData(
+        homeTeam: 'FLAMENGO',
+        awayTeam: 'SÃO PAULO',
+        aggregateScore: '2-1',
+        isHomeWinner: true,
+        leg1Score: 'IDA: 1-0',
+        leg2Score: 'VOLTA: 1-1',
+        venue: 'ARENA MARACANÃ • FINALIZADO',
+        isFinished: true,
+      ),
+      KnockoutMatchData(
+        homeTeam: 'GRÊMIO',
+        awayTeam: 'ATLÉTICO MG',
+        aggregateScore: '1-3',
+        isAwayWinner: true,
+        leg1Score: 'IDA: 0-2',
+        leg2Score: 'VOLTA: 1-1',
+        venue: 'ARENA DO GRÊMIO • FINALIZADO',
+        isFinished: true,
+      ),
+    ],
+  ),
+  KnockoutRoundData(
+    label: 'SEMI',
+    matches: [
+      KnockoutMatchData(
+        homeTeam: 'FLAMENGO',
+        awayTeam: 'ATLÉTICO MG',
+        aggregateScore: '?',
+        leg1Score: 'IDA: -',
+        leg2Score: 'VOLTA: -',
+        venue: 'A DEFINIR',
+        isFinished: false,
+      ),
+    ],
+  ),
+  KnockoutRoundData(
+    label: 'FINAL',
+    matches: [
+      KnockoutMatchData(
+        homeTeam: 'A DEFINIR',
+        awayTeam: 'A DEFINIR',
+        aggregateScore: '?',
+        leg1Score: 'IDA: -',
+        leg2Score: 'VOLTA: -',
+        venue: 'A DEFINIR',
+        isFinished: false,
+      ),
+    ],
+  ),
+];
+
+// ─── EXISTING DATA ───────────────────────────────────────────────────────────
+
 final _serieBTopStandings = [
   const FullStandingRowData(
     position: '1',
@@ -376,6 +514,8 @@ final _leagueMatches = [
   ),
 ];
 
+// ─── PAGE ────────────────────────────────────────────────────────────────────
+
 class LeaguesPage extends StatefulWidget {
   const LeaguesPage({super.key});
 
@@ -386,6 +526,9 @@ class LeaguesPage extends StatefulWidget {
 class _LeaguesPageState extends State<LeaguesPage> {
   LeagueTab _activeTab = LeagueTab.classificacao;
   LeagueSeries _activeSeries = LeagueSeries.serieA;
+
+  // Copa: track selected round for knockout view
+  int _copaRoundIndex = 0;
 
   List<FullStandingRowData> get _selectedStandings {
     switch (_activeSeries) {
@@ -466,9 +609,12 @@ class _LeaguesPageState extends State<LeaguesPage> {
                       activeSeries: _activeSeries,
                       onSeriesChanged: (series) => setState(() {
                         _activeSeries = series;
+                        _copaRoundIndex = 0;
                       }),
                     ),
                     const SizedBox(height: 24),
+                    // Copa mata-mata: hide tabs for "PARTIDAS" and show special
+                    // knockout tab bar instead when copa is selected
                     _LeagueTabBar(
                       activeTab: _activeTab,
                       onTabSelected: (tab) {
@@ -476,6 +622,7 @@ class _LeaguesPageState extends State<LeaguesPage> {
                           _activeTab = tab;
                         });
                       },
+                      isCopa: _activeSeries == LeagueSeries.copa,
                     ),
                     const SizedBox(height: 24),
                     const _RegisterMatchButton(),
@@ -485,14 +632,17 @@ class _LeaguesPageState extends State<LeaguesPage> {
                         Expanded(
                           child: Text(
                             _seriesTitle,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
-                        Icon(Icons.emoji_events, color: Color(0xFF00FF41)),
+                        const Icon(
+                          Icons.emoji_events,
+                          color: Color(0xFF00FF41),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -509,6 +659,15 @@ class _LeaguesPageState extends State<LeaguesPage> {
   }
 
   Widget _buildTabContent() {
+    // Copa + Partidas tab → show knockout bracket
+    if (_activeSeries == LeagueSeries.copa && _activeTab == LeagueTab.jogos) {
+      return _KnockoutView(
+        rounds: _copaKnockoutRounds,
+        selectedRoundIndex: _copaRoundIndex,
+        onRoundChanged: (i) => setState(() => _copaRoundIndex = i),
+      );
+    }
+
     switch (_activeTab) {
       case LeagueTab.classificacao:
         return Column(
@@ -563,11 +722,327 @@ class _LeaguesPageState extends State<LeaguesPage> {
   }
 }
 
+// ─── KNOCKOUT VIEW ───────────────────────────────────────────────────────────
+
+class _KnockoutView extends StatelessWidget {
+  final List<KnockoutRoundData> rounds;
+  final int selectedRoundIndex;
+  final ValueChanged<int> onRoundChanged;
+
+  const _KnockoutView({
+    required this.rounds,
+    required this.selectedRoundIndex,
+    required this.onRoundChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final round = rounds[selectedRoundIndex];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Round selector tabs
+        _KnockoutRoundSelector(
+          rounds: rounds,
+          selectedIndex: selectedRoundIndex,
+          onChanged: onRoundChanged,
+        ),
+        const SizedBox(height: 20),
+        // Match cards for selected round
+        ...round.matches.map(
+          (match) => Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: _KnockoutMatchCard(match: match),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _KnockoutRoundSelector extends StatelessWidget {
+  final List<KnockoutRoundData> rounds;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+
+  const _KnockoutRoundSelector({
+    required this.rounds,
+    required this.selectedIndex,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: List.generate(rounds.length, (i) {
+        final selected = i == selectedIndex;
+        return Expanded(
+          child: GestureDetector(
+            onTap: () => onChanged(i),
+            behavior: HitTestBehavior.opaque,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  rounds[i].label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: selected
+                        ? const Color(0xFF00FF41)
+                        : const Color(0xFF7C8579),
+                    fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                    fontSize: 11,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 2,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? const Color(0xFF00FF41)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class _KnockoutMatchCard extends StatelessWidget {
+  final KnockoutMatchData match;
+
+  const _KnockoutMatchCard({required this.match});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF16191D),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFF1F2327)),
+      ),
+      child: Column(
+        children: [
+          // Teams + score row
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+            child: Row(
+              children: [
+                // Home team
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _TeamShieldIcon(highlighted: match.isHomeWinner),
+                      const SizedBox(height: 10),
+                      Text(
+                        match.homeTeam,
+                        style: TextStyle(
+                          color: match.isHomeWinner
+                              ? const Color(0xFF00FF41)
+                              : Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Score badge
+                _ScoreBadge(
+                  score: match.aggregateScore,
+                  isFinished: match.isFinished,
+                ),
+                // Away team
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: _TeamShieldIcon(highlighted: match.isAwayWinner),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        match.awayTeam,
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          color: match.isAwayWinner
+                              ? const Color(0xFF00FF41)
+                              : Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Divider
+          Container(
+            height: 1,
+            margin: const EdgeInsets.symmetric(horizontal: 18),
+            color: const Color(0xFF1F2327),
+          ),
+          // Legs + venue
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      match.leg1Score,
+                      style: const TextStyle(
+                        color: Color(0xFF7C8579),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const SizedBox(width: 18),
+                    Container(
+                      width: 1,
+                      height: 14,
+                      color: const Color(0xFF2A2F33),
+                    ),
+                    const SizedBox(width: 18),
+                    Text(
+                      match.leg2Score,
+                      style: const TextStyle(
+                        color: Color(0xFF7C8579),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  match.venue,
+                  style: const TextStyle(
+                    color: Color(0xFF4A5047),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TeamShieldIcon extends StatelessWidget {
+  final bool highlighted;
+
+  const _TeamShieldIcon({this.highlighted = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: const Color(0xFF101314),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: highlighted
+              ? const Color(0xFF00FF41)
+              : const Color(0xFF2A2F33),
+          width: highlighted ? 2 : 1,
+        ),
+      ),
+      child: Icon(
+        Icons.shield,
+        color: highlighted ? const Color(0xFF00FF41) : const Color(0xFF4A5047),
+        size: 22,
+      ),
+    );
+  }
+}
+
+class _ScoreBadge extends StatelessWidget {
+  final String score;
+  final bool isFinished;
+
+  const _ScoreBadge({required this.score, required this.isFinished});
+
+  @override
+  Widget build(BuildContext context) {
+    final isPending = score == '?';
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      decoration: BoxDecoration(
+        color: isPending ? const Color(0xFF1A1E22) : const Color(0xFF0A1A0E),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isPending
+              ? const Color(0xFF2A2F33)
+              : const Color(0xFF00FF41).withValues(alpha: 0.35),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            isPending ? '?' : score,
+            style: TextStyle(
+              color: isPending
+                  ? const Color(0xFF4A5047)
+                  : const Color(0xFF00FF41),
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
+          if (!isPending) ...[
+            const SizedBox(height: 4),
+            Text(
+              isFinished ? 'AQUI' : 'AO VIVO',
+              style: TextStyle(
+                color: isFinished
+                    ? const Color(0xFF00FF41)
+                    : const Color(0xFFFF6B6B),
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.4,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─── SHARED WIDGETS ──────────────────────────────────────────────────────────
+
 class _LeagueTabBar extends StatelessWidget {
   final LeagueTab activeTab;
   final ValueChanged<LeagueTab> onTabSelected;
+  final bool isCopa;
 
-  const _LeagueTabBar({required this.activeTab, required this.onTabSelected});
+  const _LeagueTabBar({
+    required this.activeTab,
+    required this.onTabSelected,
+    this.isCopa = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -587,7 +1062,7 @@ class _LeagueTabBar extends StatelessWidget {
         ),
         const SizedBox(width: 28),
         _LeagueTabButton(
-          label: 'PARTIDAS',
+          label: isCopa ? 'MATA-MATA' : 'PARTIDAS',
           selected: activeTab == LeagueTab.jogos,
           onTap: () => onTabSelected(LeagueTab.jogos),
         ),
